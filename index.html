@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Svensk Trafik</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f4f7fb; color: #1a1a2e; min-height: 100vh; }
+  .header { background: #006AA7; padding: 18px 24px; display: flex; align-items: center; gap: 14px; position: relative; }
+  .header-logo { width: 44px; height: 44px; border-radius: 50%; background: #FECC02; display: flex; align-items: center; justify-content: center; flex-shrink:0; }
+  .header h1 { color: #fff; font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+  .header p { color: #cce4f3; font-size: 13px; margin-top: 2px; }
+  .lang-btn {
+    margin-left: auto; background: rgba(255,255,255,0.15); color: #fff;
+    border: 1.5px solid rgba(255,255,255,0.4); border-radius: 99px;
+    padding: 6px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+    letter-spacing: 0.5px; transition: background 0.18s; white-space: nowrap; flex-shrink:0;
+  }
+  .lang-btn:hover { background: rgba(255,255,255,0.28); }
+  .flag { margin-right: 6px; font-size: 15px; }
+
+  .alerts-bar { background: #fff3cd; border-bottom: 2px solid #ffc107; padding: 10px 24px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .alert-text { font-size: 13px; color: #7d4e00; font-weight: 500; }
+  .alert-badge { background: #ffc107; color: #7d4e00; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-left: 6px; }
+
+  .search-panel { background: #fff; border-radius: 14px; box-shadow: 0 4px 24px rgba(0,106,167,0.10); margin: 28px auto; max-width: 820px; padding: 28px 28px 20px; }
+  .search-panel h2 { font-size: 17px; font-weight: 700; color: #006AA7; margin-bottom: 18px; }
+  .form-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 140px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select { height: 40px; padding: 0 12px; border: 1.5px solid #d0dce8; border-radius: 8px; font-size: 14px; color: #1a1a2e; background: #f8fbff; outline: none; transition: border 0.2s; }
+  .form-group input:focus, .form-group select:focus { border-color: #006AA7; background: #fff; }
+  .transport-toggle { display: flex; gap: 8px; margin-bottom: 18px; }
+  .toggle-btn { padding: 7px 18px; border-radius: 99px; border: 1.5px solid #d0dce8; background: #f4f7fb; font-size: 13px; font-weight: 600; cursor: pointer; color: #555; transition: all 0.18s; }
+  .toggle-btn.active { background: #006AA7; color: #fff; border-color: #006AA7; }
+  .toggle-btn:hover:not(.active) { background: #e3eef8; border-color: #006AA7; color: #006AA7; }
+  .search-btn { background: #FECC02; color: #1a1a2e; font-size: 15px; font-weight: 700; border: none; border-radius: 8px; padding: 10px 32px; cursor: pointer; transition: background 0.18s; }
+  .search-btn:hover { background: #e6b800; }
+
+  .results-section { max-width: 820px; margin: 0 auto 40px; }
+  .results-title { font-size: 15px; font-weight: 700; color: #006AA7; margin-bottom: 14px; }
+  .journey-card { background: #fff; border-radius: 12px; border: 1.5px solid #e3eef8; margin-bottom: 14px; overflow: hidden; transition: box-shadow 0.18s; }
+  .journey-card:hover { box-shadow: 0 4px 20px rgba(0,106,167,0.13); }
+  .journey-card.has-disruption { border-color: #ffc107; }
+  .card-header { display: flex; align-items: center; gap: 10px; padding: 14px 18px 10px; border-bottom: 1px solid #f0f4fa; flex-wrap: wrap; }
+  .type-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; letter-spacing: 0.5px; }
+  .type-train { background: #e3eef8; color: #006AA7; }
+  .type-bus { background: #e8f5e9; color: #2e7d32; }
+  .operator { font-size: 13px; color: #666; margin-left: auto; }
+  .disruption-pill { background: #fff3cd; color: #7d4e00; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
+  .card-body { padding: 14px 18px; display: flex; align-items: center; }
+  .time-block { text-align: center; min-width: 64px; }
+  .time-block .time { font-size: 22px; font-weight: 700; color: #1a1a2e; }
+  .time-block .station { font-size: 12px; color: #888; margin-top: 2px; }
+  .journey-line { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0 12px; gap: 3px; }
+  .line-track { display: flex; align-items: center; width: 100%; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #006AA7; flex-shrink: 0; }
+  .dot.green { background: #2e7d32; }
+  .track { flex: 1; height: 2px; background: #d0dce8; }
+  .duration { font-size: 12px; color: #888; }
+  .stops { font-size: 11px; color: #aaa; }
+  .card-footer { padding: 10px 18px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .platform { font-size: 12px; color: #888; }
+  .platform span { font-weight: 700; color: #006AA7; }
+  .disruption-msg { background: #fff3cd; border-radius: 6px; padding: 6px 12px; font-size: 12px; color: #7d4e00; width: 100%; display: flex; align-items: center; gap: 7px; }
+  .price { margin-left: auto; font-size: 15px; font-weight: 700; color: #2e7d32; }
+  .no-results { text-align: center; padding: 40px; color: #888; font-size: 15px; }
+  .swap-btn { background: #f4f7fb; border: 1.5px solid #d0dce8; border-radius: 8px; padding: 9px 12px; cursor: pointer; font-size: 16px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">
+    <svg viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" width="26" height="26">
+      <circle cx="13" cy="13" r="12" fill="#006AA7"/>
+      <text x="13" y="18" text-anchor="middle" font-size="13" font-weight="bold" fill="#FECC02" font-family="Arial">S</text>
+    </svg>
+  </div>
+  <div>
+    <h1 id="hTitle"></h1>
+    <p id="hSub"></p>
+  </div>
+  <button class="lang-btn" onclick="toggleLang()" id="langBtn"></button>
+</div>
+
+<div class="alerts-bar">
+  <span style="font-size:18px;">⚠️</span>
+  <span class="alert-text" id="alertText"></span>
+</div>
+
+<div class="search-panel">
+  <h2 id="searchTitle"></h2>
+  <div class="transport-toggle">
+    <button class="toggle-btn active" id="btnAll" onclick="setType('both',this)"></button>
+    <button class="toggle-btn" id="btnTrain" onclick="setType('train',this)"></button>
+    <button class="toggle-btn" id="btnBus" onclick="setType('bus',this)"></button>
+  </div>
+  <div class="form-row">
+    <div class="form-group" style="flex:2">
+      <label id="lblFrom"></label>
+      <input type="text" id="fromInput" list="stations" />
+      <datalist id="stations">
+        <option value="Stockholm C"><option value="Göteborg C"><option value="Malmö C">
+        <option value="Uppsala C"><option value="Lund C"><option value="Helsingborg C">
+        <option value="Linköping C"><option value="Örebro C"><option value="Västerås C"><option value="Norrköping C">
+      </datalist>
+    </div>
+    <div style="display:flex;align-items:flex-end;padding-bottom:8px;">
+      <button class="swap-btn" onclick="swapStations()" title="Swap">⇄</button>
+    </div>
+    <div class="form-group" style="flex:2">
+      <label id="lblTo"></label>
+      <input type="text" id="toInput" list="stations" />
+    </div>
+    <div class="form-group" style="flex:1.2">
+      <label id="lblDate"></label>
+      <input type="date" id="dateInput" />
+    </div>
+    <div class="form-group" style="flex:0.9">
+      <label id="lblTime"></label>
+      <input type="time" id="timeInput" value="08:00" />
+    </div>
+  </div>
+  <div class="form-row">
+    <button class="search-btn" onclick="search()" id="searchBtn"></button>
+  </div>
+</div>
+
+<div class="results-section" id="resultsSection" style="display:none;">
+  <div class="results-title" id="resultsTitle"></div>
+  <div id="resultsList"></div>
+</div>
+
+<script>
+let lang = 'sv';
+
+const t = {
+  sv: {
+    hTitle: 'Svensk Trafik',
+    hSub: 'Buss & Tåg — tidtabeller och reseinfo',
+    langBtn: '🇬🇧 English',
+    alertText: '<strong>Trafikstörningar:</strong> Förseningar på Södra stambanan (Malmö–Stockholm) pga banarbete.<span class="alert-badge">Tåg</span>&nbsp;&nbsp;|&nbsp;&nbsp;Inställda avgångar linje 6 Göteborg centrum.<span class="alert-badge">Buss</span>',
+    searchTitle: '🔍 Sök resa',
+    btnAll: 'Alla', btnTrain: '🚆 Tåg', btnBus: '🚌 Buss',
+    lblFrom: 'Från', lblTo: 'Till', lblDate: 'Datum', lblTime: 'Avgångstid',
+    fromPh: 't.ex. Stockholm C', toPh: 't.ex. Malmö C',
+    searchBtn: 'Sök resa →',
+    noResults: 'Inga avgångar hittades för den valda rutten. Prova ett annat datum eller en annan tid.',
+    noResultsTitle: 'Inga resor hittades',
+    foundMsg: (n, d) => `${n} avgångar hittades${d ? ' — ' + d : ''}`,
+    direct: 'Direktresa', stops: (n) => `${n} mellanstation${n>1?'er':''}`,
+    departsFrom: 'Avgår från:',
+    trainLabel: '🚆 Tåg', busLabel: '🚌 Buss',
+    disruption: '⚠ Störning',
+    alertBadgeTrain: 'Tåg', alertBadgeBus: 'Buss',
+    alertEmpty: 'Inga aktuella störningar.',
+    disruptionTrain: 'Förseningar 15–25 min pga banarbete söder om Nässjö.',
+    disruptionBus: 'Inställda avgångar på linje 6 – ta linje 8 som alternativ.',
+    errMsg: 'Ange både Från och Till.',
+  },
+  en: {
+    hTitle: 'Swedish Transport',
+    hSub: 'Bus & Train — timetables and travel info',
+    langBtn: '🇸🇪 Svenska',
+    alertText: '<strong>Travel disruptions:</strong> Delays on the Southern Main Line (Malmö–Stockholm) due to track work.<span class="alert-badge">Train</span>&nbsp;&nbsp;|&nbsp;&nbsp;Cancelled departures on line 6 in central Gothenburg.<span class="alert-badge">Bus</span>',
+    searchTitle: '🔍 Search journey',
+    btnAll: 'All', btnTrain: '🚆 Train', btnBus: '🚌 Bus',
+    lblFrom: 'From', lblTo: 'To', lblDate: 'Date', lblTime: 'Departure time',
+    fromPh: 'e.g. Stockholm C', toPh: 'e.g. Malmö C',
+    searchBtn: 'Search journey →',
+    noResults: 'No departures found for this route. Try a different date or time.',
+    noResultsTitle: 'No results found',
+    foundMsg: (n, d) => `${n} departure${n!==1?'s':''} found${d ? ' — ' + d : ''}`,
+    direct: 'Direct', stops: (n) => `${n} intermediate stop${n>1?'s':''}`,
+    departsFrom: 'Departs from:',
+    trainLabel: '🚆 Train', busLabel: '🚌 Bus',
+    disruption: '⚠ Disruption',
+    alertBadgeTrain: 'Train', alertBadgeBus: 'Bus',
+    alertEmpty: 'No current disruptions.',
+    disruptionTrain: 'Delays of 15–25 min due to track work south of Nässjö.',
+    disruptionBus: 'Cancelled departures on line 6 – use line 8 as alternative.',
+    errMsg: 'Please enter both From and To.',
+  }
+};
+
+const journeys = [
+  { type:'train', operator:'SJ', from:'Stockholm C', to:'Malmö C', dep:'07:45', arr:'11:10', duration:'3h 25m', stops:2, platform:'5A', price:'349 kr', disruption:'train' },
+  { type:'train', operator:'SJ', from:'Stockholm C', to:'Malmö C', dep:'09:00', arr:'12:20', duration:'3h 20m', stops:1, platform:'6', price:'429 kr', disruption:null },
+  { type:'train', operator:'SJ', from:'Stockholm C', to:'Göteborg C', dep:'08:00', arr:'10:55', duration:'2h 55m', stops:0, platform:'3B', price:'299 kr', disruption:null },
+  { type:'train', operator:'Skånetrafiken', from:'Malmö C', to:'Helsingborg C', dep:'08:10', arr:'08:58', duration:'48m', stops:3, platform:'2', price:'89 kr', disruption:null },
+  { type:'train', operator:'SJ', from:'Malmö C', to:'Stockholm C', dep:'06:30', arr:'10:00', duration:'3h 30m', stops:2, platform:'4', price:'379 kr', disruption:'train' },
+  { type:'train', operator:'SJ', from:'Göteborg C', to:'Stockholm C', dep:'07:30', arr:'10:22', duration:'2h 52m', stops:1, platform:'1A', price:'319 kr', disruption:null },
+  { type:'bus', operator:'Flixbus', from:'Stockholm C', to:'Malmö C', dep:'08:30', arr:'13:00', duration:'4h 30m', stops:3, platform:'Buss 12', price:'149 kr', disruption:null },
+  { type:'bus', operator:'Flixbus', from:'Stockholm C', to:'Göteborg C', dep:'09:00', arr:'14:15', duration:'5h 15m', stops:2, platform:'Buss 7', price:'129 kr', disruption:null },
+  { type:'bus', operator:'Skånetrafiken', from:'Malmö C', to:'Lund C', dep:'07:55', arr:'08:30', duration:'35m', stops:4, platform:'Buss B', price:'35 kr', disruption:null },
+  { type:'bus', operator:'Västtrafik', from:'Göteborg C', to:'Helsingborg C', dep:'09:15', arr:'11:45', duration:'2h 30m', stops:5, platform:'Buss 3', price:'99 kr', disruption:'bus' },
+  { type:'train', operator:'SJ', from:'Uppsala C', to:'Stockholm C', dep:'07:20', arr:'07:57', duration:'37m', stops:0, platform:'1', price:'79 kr', disruption:null },
+  { type:'bus', operator:'Nettbuss', from:'Uppsala C', to:'Stockholm C', dep:'08:05', arr:'09:15', duration:'1h 10m', stops:1, platform:'Buss 2', price:'59 kr', disruption:null },
+  { type:'train', operator:'SJ', from:'Göteborg C', to:'Malmö C', dep:'10:00', arr:'12:40', duration:'2h 40m', stops:2, platform:'2B', price:'259 kr', disruption:null },
+];
+
+let activeType = 'both';
+let lastResults = [];
+
+function setType(tp, btn) {
+  activeType = tp;
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function swapStations() {
+  const f = document.getElementById('fromInput'), t2 = document.getElementById('toInput');
+  [f.value, t2.value] = [t2.value, f.value];
+}
+
+function applyLang() {
+  const T = t[lang];
+  document.getElementById('hTitle').textContent = T.hTitle;
+  document.getElementById('hSub').textContent = T.hSub;
+  document.getElementById('langBtn').innerHTML = T.langBtn;
+  document.getElementById('alertText').innerHTML = T.alertText;
+  document.getElementById('searchTitle').textContent = T.searchTitle;
+  document.getElementById('btnAll').textContent = T.btnAll;
+  document.getElementById('btnTrain').textContent = T.btnTrain;
+  document.getElementById('btnBus').textContent = T.btnBus;
+  document.getElementById('lblFrom').textContent = T.lblFrom;
+  document.getElementById('lblTo').textContent = T.lblTo;
+  document.getElementById('lblDate').textContent = T.lblDate;
+  document.getElementById('lblTime').textContent = T.lblTime;
+  document.getElementById('fromInput').placeholder = T.fromPh;
+  document.getElementById('toInput').placeholder = T.toPh;
+  document.getElementById('searchBtn').textContent = T.searchBtn;
+  document.documentElement.lang = lang;
+  if (lastResults.length > 0) renderResults(lastResults);
+}
+
+function toggleLang() {
+  lang = lang === 'sv' ? 'en' : 'sv';
+  applyLang();
+}
+
+function normalize(s) { return s.trim().toLowerCase(); }
+
+function search() {
+  const from = normalize(document.getElementById('fromInput').value);
+  const to = normalize(document.getElementById('toInput').value);
+  const date = document.getElementById('dateInput').value;
+  const T = t[lang];
+  if (!from || !to) { alert(T.errMsg); return; }
+
+  lastResults = journeys.filter(j => {
+    const typeOk = activeType === 'both' || j.type === activeType;
+    const fKey = normalize(j.from);
+    const tKey = normalize(j.to);
+    const fromOk = fKey.includes(from) || from.includes(fKey.split(' ')[0]);
+    const toOk = tKey.includes(to) || to.includes(tKey.split(' ')[0]);
+    return typeOk && fromOk && toOk;
+  });
+
+  lastDate = date;
+  const section = document.getElementById('resultsSection');
+  section.style.display = 'block';
+  renderResults(lastResults, date);
+  section.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+let lastDate = '';
+
+function renderResults(filtered, date) {
+  date = date !== undefined ? date : lastDate;
+  const T = t[lang];
+  const title = document.getElementById('resultsTitle');
+  const list = document.getElementById('resultsList');
+
+  if (filtered.length === 0) {
+    title.textContent = T.noResultsTitle;
+    list.innerHTML = `<div class="no-results">${T.noResults}</div>`;
+    return;
+  }
+
+  const dateStr = date ? new Date(date).toLocaleDateString(lang === 'sv' ? 'sv-SE' : 'en-GB', {weekday:'long',year:'numeric',month:'long',day:'numeric'}) : '';
+  title.textContent = T.foundMsg(filtered.length, dateStr);
+
+  list.innerHTML = filtered.map(j => {
+    const disruption = j.disruption ? T['disruption' + (j.disruption === 'train' ? 'Train' : 'Bus')] : null;
+    const stopsText = j.stops === 0 ? T.direct : T.stops(j.stops);
+    const typeLabel = j.type === 'train' ? T.trainLabel : T.busLabel;
+    return `
+    <div class="journey-card ${disruption ? 'has-disruption' : ''}">
+      <div class="card-header">
+        <span class="type-badge type-${j.type}">${typeLabel}</span>
+        <strong style="font-size:14px;">${j.from} → ${j.to}</strong>
+        ${disruption ? `<span class="disruption-pill">${T.disruption}</span>` : ''}
+        <span class="operator">${j.operator}</span>
+      </div>
+      <div class="card-body">
+        <div class="time-block">
+          <div class="time">${j.dep}</div>
+          <div class="station">${j.from}</div>
+        </div>
+        <div class="journey-line">
+          <div class="line-track">
+            <div class="dot ${j.type==='bus'?'green':''}"></div>
+            <div class="track"></div>
+            <div class="dot ${j.type==='bus'?'green':''}"></div>
+          </div>
+          <div class="duration">${j.duration}</div>
+          <div class="stops">${stopsText}</div>
+        </div>
+        <div class="time-block">
+          <div class="time">${j.arr}</div>
+          <div class="station">${j.to}</div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="platform">${T.departsFrom} <span>${j.platform}</span></span>
+        <span class="price">${j.price}</span>
+        ${disruption ? `<div class="disruption-msg"><span>⚠️</span><span>${disruption}</span></div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+document.getElementById('dateInput').value = new Date().toISOString().split('T')[0];
+applyLang();
+</script>
+</body>
+</html>
